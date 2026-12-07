@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inventory Audit Pro</title>
+<link rel="manifest" id="manifestLink">
+<meta name="theme-color" content="#0d9488">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" id="appleTouchIcon">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f4f5f7; --card:#ffffff; --navy:#0f2a4a; --teal:#0d9488; --green:#16a34a;
+  --red:#dc2626; --blue:#2563eb; --yellow:#ca8a04; --text:#1a1f2b; --muted:#6b7280;
+  --border:#e5e7eb;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11151c; --card:#1b212c; --navy:#dbe7ff; --teal:#2dd4bf; --green:#4ade80;
+    --red:#f87171; --blue:#60a5fa; --yellow:#fbbf24; --text:#e9edf4; --muted:#93a0b4;
+    --border:#2a3341; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11151c; --card:#1b212c; --navy:#dbe7ff; --teal:#2dd4bf; --green:#4ade80;
+  --red:#f87171; --blue:#60a5fa; --yellow:#fbbf24; --text:#e9edf4; --muted:#93a0b4;
+  --border:#2a3341; color-scheme: dark;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,Roboto,Segoe UI,sans-serif;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); font-size:15px;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--navy);z-index:20;}
+#app{max-width:520px;margin:0 auto;min-height:100%;padding:12px 12px 90px;}
+h1{font-size:19px;margin:0;color:var(--navy);}
+.sub{color:var(--muted);font-size:12px;margin-top:2px;}
+.topbar{background:linear-gradient(135deg,#0b2545,#0d9488);color:#fff;padding:14px 16px;margin:-12px -12px 12px;z-index:10;border-radius:0 0 18px 18px;}
+.topbar h1{color:#fff;}
+.topbar .sub{color:#c9d6e8;}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);border:1px solid var(--border);}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px;border-radius:10px;border:none;
+  font-weight:600;font-size:14px;cursor:pointer;min-height:44px;}
+.btn-primary{background:var(--teal);color:#fff;width:100%;}
+.btn-navy{background:var(--navy);color:#fff;width:100%;}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text);}
+.btn-danger{background:var(--red);color:#fff;}
+.btn-export{background:linear-gradient(135deg,#0d9488,#047857);color:#fff;width:100%;}
+.btn-sm{padding:7px 10px;font-size:12px;min-height:34px;border-radius:8px;}
+input[type=file]{display:none;}
+.file-label{display:block;border:2px dashed var(--border);border-radius:12px;padding:28px 10px;text-align:center;color:var(--muted);}
+.row{display:flex;gap:8px;}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center;}
+.stat b{display:block;font-size:17px;}
+.stat span{font-size:11px;color:var(--muted);}
+.searchbar{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:6px 0;z-index:5;}
+input[type=text],input[type=number]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px;}
+.filters{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;}
+.chip{white-space:nowrap;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;}
+.chip.active{background:#0d9488;color:#fff;border-color:#0d9488;box-shadow:0 2px 6px rgba(13,148,136,.35);}
+.group{background:var(--card);border-radius:12px;margin-bottom:10px;border:1px solid var(--border);overflow:hidden;}
+.group-head{padding:12px;cursor:pointer;}
+.gh-matched{background:rgba(22,163,74,0.12);}
+.gh-shortage{background:rgba(220,38,38,0.12);}
+.gh-excess{background:rgba(234,179,8,0.16);}
+.group-title{font-weight:700;font-size:14px;}
+.group-meta{color:var(--muted);font-size:11px;margin-top:2px;}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;color:#fff;}
+.b-matched{background:#16a34a;} .b-shortage{background:#dc2626;} .b-excess{background:#eab308;color:#1a1f2b;}
+.line{background:var(--bg);border-top:1px solid var(--border);padding:10px 12px;}
+.line-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);}
+.line-row b{color:var(--text);}
+.tabs{display:flex;gap:6px;margin:8px 0;}
+.tab{flex:1;text-align:center;padding:8px 6px;border-radius:999px;border:1px solid var(--border);font-size:11px;font-weight:700;letter-spacing:.3px;cursor:pointer;background:var(--card);}
+.tab.active{background:#0d9488;color:#fff;border-color:#0d9488;box-shadow:0 2px 6px rgba(13,148,136,.35);}
+.tab-quality.active{background:#ca8a04;border-color:#ca8a04;box-shadow:0 2px 6px rgba(202,138,4,.35);}
+.tab-block.active{background:#dc2626;border-color:#dc2626;box-shadow:0 2px 6px rgba(220,38,38,.35);}
+.hist{font-size:11px;color:var(--muted);margin-top:6px;}
+.hist-row{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--border);}
+.remark{font-size:12px;background:var(--bg);border-radius:8px;padding:6px 8px;margin-top:4px;display:flex;justify-content:space-between;gap:6px;}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;z-index:30;}
+.modal{background:var(--card);width:100%;border-radius:16px 16px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));}
+.hidden{display:none !important;}
+.footer-actions{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--border);display:flex;gap:8px;max-width:520px;margin:0 auto;}
+.suggest{font-size:12px;background:var(--bg);border-radius:8px;padding:6px 10px;margin:4px 0;}
+.small{font-size:11px;color:var(--muted);}
+.warn{color:var(--red);font-weight:600;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+      <div>
+        <h1>INVENTORY AUDIT PRO</h1>
+        <div class="sub">Physical Verification &amp; Reconciliation</div>
+      </div>
+      <button id="installBtn" class="btn btn-sm hidden" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;min-height:34px;" onclick="installApp()">📲 Install</button>
+      <button id="themeToggle" class="btn btn-sm" style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff;min-height:34px;" onclick="toggleTheme()">☀️</button>
+    </div>
+  </div>
+
+  <div id="screen-start" class="card">
+    <label class="file-label" for="fileInput">
+      📁 Tap to upload Inventory Excel<br><span class="small">Supported: XLSX, XLS</span>
+    </label>
+    <input type="file" id="fileInput" accept=".xlsx,.xls">
+    <div id="importStatus" class="small" style="margin-top:8px;"></div>
+    <div id="restoreRow" style="margin-top:10px;">
+      <button class="btn btn-outline" style="width:100%" onclick="document.getElementById('restoreInput').click()">Restore Backup</button>
+      <input type="file" id="restoreInput" accept=".json" style="display:none">
+    </div>
+  </div>
+
+  <div id="screen-preview" class="card hidden">
+    <div><b id="previewCount"></b> stock lines detected (data from row 7, columns A:AA).</div>
+    <div class="small" style="margin:6px 0;">Material desc. e.g: <span id="previewSample"></span></div>
+    <button class="btn btn-primary" id="runBtn" style="margin-top:8px;">RUN AUDIT ▶</button>
+  </div>
+
+  <div id="screen-dash" class="hidden">
+    <div class="searchbar">
+      <div style="position:relative;">
+        <input type="text" id="searchBox" placeholder="Search code, desc, brand, SKU, batch, MRP, dates..." style="padding-right:36px;">
+        <button id="searchClear" class="hidden" onclick="clearSearch()" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1;">×</button>
+      </div>
+      <div class="filters">
+        <div class="chip active" data-f="ALL">ALL STOCK</div>
+        <div class="chip" data-f="MATCHED">MATCHED</div>
+        <div class="chip" data-f="SHORTAGE">SHORTAGE</div>
+        <div class="chip" data-f="EXCESS">EXCESS</div>
+        <div class="chip" data-f="BATCHMISMATCH">BATCH MISMATCH</div>
+      </div>
+    </div>
+
+    <div id="groupList"></div>
+  </div>
+
+  <div class="footer-actions hidden" id="footerActions">
+    <button class="btn btn-outline" style="flex:1" onclick="openInsightModal()">📊 Insight</button>
+    <button class="btn btn-export" style="flex:1" onclick="exportExcel()">⬇ Export Excel</button>
+    <button class="btn btn-danger" style="flex:1" onclick="confirmReset()">Reset</button>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+const HEADERS = ["SL No","BANNER","Division","Div. Desc.","MATERIAL CODE","MATERIAL DESCRIPTION","MATERIAL DESCRIPTION RC","Sales Brand (RC)","CRS Group Code","SKU","UNIT","CASE SIZE","PLANT","ST. LOC","BATCH NUMBER","PHY BATCH NUMBER","MFG DATE","PHY MFG DATE","SLE Date","PHY. SLE Date","MRP","Revised MRP","TDR Rate","UNR-USE STK","QLTY STK","BLK STK","TOTAL"];
+const IDX = {code:4, desc:5, descRC:6, brand:7, sku:9, unit:10, caseSize:11, batch:14, mfg:16, sled:18, mrp:20,
+  saleable:23, quality:24, block:25, total:26};
+const CATS = ["saleable","quality","block"];
+const CAT_LABEL = {saleable:"SALEABLE", quality:"QUALITY", block:"BLOCK"};
+function availableCats(item){ const a = CATS.filter(c=>item.book[c]>0); return a.length?a:CATS; }
+
+let state = { items: [], counts: {}, remarks: {}, status: {}, filter: "ALL", search: "" };
+let expandedGroups = new Set();
+let expandedLines = new Set();
+let STORAGE_OK = true;
+
+function saveState(){
+  try{ localStorage.setItem('iap_state', JSON.stringify(state)); }
+  catch(e){ STORAGE_OK = false; console.error('save failed', e); }
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem('iap_state');
+    if(raw){ state = JSON.parse(raw); return true; }
+  }catch(e){ console.error('load failed', e); }
+  return false;
+}
+
+function excelDateToStr(v){
+  if(v instanceof Date) return v.toISOString().slice(0,10);
+  if(typeof v === 'number'){
+    const d = XLSX.SSF.parse_date_code(v);
+    if(d) return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+  }
+  return v || "";
+}
+
+document.getElementById('fileInput').addEventListener('change', function(e){
+  const f = e.target.files[0]; if(!f) return;
+  document.getElementById('importStatus').textContent = 'Reading file...';
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    try{
+      const wb = XLSX.read(ev.target.result, {type:'array', cellDates:true});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:false, defval:""});
+      // header at row index 5 (row 6), data from row index 6 (row 7)
+      const dataRows = rows.slice(6);
+      const items = [];
+      dataRows.forEach((r, i) => {
+        if(!r || r.length===0 || (!r[IDX.code] && !r[IDX.desc])) return;
+        const raw = r.slice(0,27); // A:AA only
+        items.push({
+          id: 'L'+i,
+          raw: raw,
+          code: raw[IDX.code], desc: raw[IDX.desc]||'(No Description)', descRC: raw[IDX.descRC]||raw[IDX.desc]||'(No Description)', brand: raw[IDX.brand],
+          sku: raw[IDX.sku], unit: raw[IDX.unit], caseSize: Number(raw[IDX.caseSize])||0,
+          batch: raw[IDX.batch], mfg: raw[IDX.mfg], sled: raw[IDX.sled], mrp: raw[IDX.mrp],
+          book: { saleable: Number(raw[IDX.saleable])||0, quality: Number(raw[IDX.quality])||0, block: Number(raw[IDX.block])||0, total: Number(raw[IDX.total])||0 }
+        });
+      });
+      state.items = items;
+      saveState();
+      document.getElementById('previewCount').textContent = items.length;
+      document.getElementById('previewSample').textContent = items[0] ? items[0].desc : '';
+      document.getElementById('screen-preview').classList.remove('hidden');
+      document.getElementById('importStatus').textContent = items.length + ' rows imported.';
+    }catch(err){
+      document.getElementById('importStatus').innerHTML = '<span class="warn">Import failed: '+err.message+'</span>';
+    }
+  };
+  reader.readAsArrayBuffer(f);
+});
+
+document.getElementById('runBtn').addEventListener('click', function(){
+  document.getElementById('screen-start').classList.add('hidden');
+  document.getElementById('screen-preview').classList.add('hidden');
+  document.getElementById('screen-dash').classList.remove('hidden');
+  document.getElementById('footerActions').classList.remove('hidden');
+  render();
+});
+
+function getCounts(lineId, cat){ return (state.counts[lineId] && state.counts[lineId][cat]) || []; }
+function getRemarks(lineId){ return state.remarks[lineId] || []; }
+
+function physicalOf(lineId, cat, caseSize){
+  const entries = getCounts(lineId, cat);
+  let cases=0, pcs=0;
+  entries.forEach(e=>{ if(e.type==='case') cases+=e.qty; else pcs+=e.qty; });
+  return { cases, pcs, total: cases*caseSize + pcs, hasAny: entries.length>0 };
+}
+
+function lineStatus(item){
+  let any=false;
+  CATS.forEach(c=>{ if(getCounts(item.id,c).length>0) any=true; });
+  return any ? 'counted' : 'pending';
+}
+
+function lineTotals(item){
+  let phyTotal=0;
+  CATS.forEach(c=>{ phyTotal += physicalOf(item.id, c, item.caseSize).total; });
+  const bookTotal = item.book.total;
+  const diff = phyTotal - bookTotal;
+  return { phyTotal, bookTotal, diff };
+}
+
+function classify(diff){
+  if(diff===0) return 'MATCHED';
+  return diff<0 ? 'SHORTAGE' : 'EXCESS';
+}
+
+function matchesSearch(item, q){
+  if(!q) return true;
+  const hay = [item.code, item.desc, item.descRC, item.brand, item.sku, item.unit, item.batch, item.mrp, item.mfg, item.sled].join(' ').toLowerCase();
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return terms.every(t => hay.includes(t));
+}
+
+function render(){
+  const q = state.search;
+  const filtered = state.items.filter(it => matchesSearch(it, q));
+  // group by description
+  const groups = {};
+  filtered.forEach(it=>{
+    if(!groups[it.descRC]) groups[it.descRC]=[];
+    groups[it.descRC].push(it);
+  });
+
+  let totalLines=0, counted=0, bookSum=0, phySum=0, shortSum=0, excessSum=0;
+  state.items.forEach(it=>{
+    totalLines++;
+    const t = lineTotals(it);
+    bookSum += t.bookTotal;
+    phySum += t.phyTotal;
+    if(lineStatus(it)==='counted') counted++;
+    if(t.diff<0) shortSum += Math.abs(t.diff);
+    if(t.diff>0) excessSum += t.diff;
+  });
+
+  const list = document.getElementById('groupList');
+  list.innerHTML = '';
+  Object.keys(groups).forEach(gkey=>{
+    const lines = groups[gkey];
+    let gBook=0, gPhy=0;
+    lines.forEach(it=>{ const t=lineTotals(it); gBook+=t.bookTotal; gPhy+=t.phyTotal; });
+    const gDiff = gPhy - gBook;
+    const groupClass = classify(gDiff);
+
+    if(state.filter!=='ALL'){
+      if(state.filter==='BATCHMISMATCH'){
+        const hasShort = lines.some(it=>lineTotals(it).diff<0);
+        const hasExcess = lines.some(it=>lineTotals(it).diff>0);
+        if(!(groupClass==='MATCHED' && hasShort && hasExcess)) return;
+      } else if(groupClass!==state.filter){
+        return;
+      }
+    }
+
+    const first = lines[0];
+    const div = document.createElement('div');
+    div.className='group';
+    const expanded = expandedGroups.has(gkey);
+    const gkeyEsc = gkey.replace(/'/g,"\\'");
+    div.innerHTML = `
+      <div class="group-head gh-${groupClass.toLowerCase()}" onclick="toggleGroup('${gkeyEsc}')">
+        <div class="group-title">${esc(gkey)} <span class="badge b-${groupClass.toLowerCase()}">${groupClass}</span></div>
+        <div class="group-meta">Code: ${esc(first.code)} • SKU: ${esc(first.sku)} • Brand: ${esc(first.brand)} • ${lines.length} line(s)</div>
+        <div class="group-meta">Book: ${gBook} | Physical: ${gPhy} | Diff: ${gDiff}</div>
+      </div>
+      <div class="group-body ${expanded?'':'hidden'}"></div>`;
+    const body = div.querySelector('.group-body');
+    lines.forEach(it=>{
+      body.appendChild(renderLine(it));
+    });
+    list.appendChild(div);
+  });
+  saveState();
+}
+
+function toggleGroup(gkey){
+  if(expandedGroups.has(gkey)){
+    expandedGroups = new Set();
+  } else {
+    expandedGroups = new Set([gkey]);
+    expandedLines = new Set();
+  }
+  render();
+}
+
+function renderLine(item){
+  const t = lineTotals(item);
+  const cls = classify(t.diff);
+  const wrap = document.createElement('div');
+  wrap.className='line';
+  const expanded = expandedLines.has(item.id);
+  wrap.innerHTML = `
+    <div onclick="toggleLine('${item.id}')" style="cursor:pointer;">
+      <div class="line-row"><span>SL ${esc(item.raw[0])} • Batch ${esc(item.batch)}</span><span class="badge b-${cls.toLowerCase()}">${cls}</span></div>
+      <div class="line-row"><span>MFG ${esc(item.mfg)} → SLED ${esc(item.sled)} • MRP ₹${esc(item.mrp)}</span></div>
+      <div class="line-row"><b>Book: ${t.bookTotal}</b><b>Phy: ${t.phyTotal}</b><b>Diff: ${t.diff}</b></div>
+    </div>
+    <div class="line-detail ${expanded?'':'hidden'}" id="detail-${item.id}"></div>`;
+  if(expanded){
+    const el = wrap.querySelector(`#detail-${item.id}`);
+    el.dataset.built='1';
+    el.appendChild(buildLineDetail(item.id));
+  }
+  return wrap;
+}
+
+let openTabs = {};
+function toggleLine(id){
+  if(expandedLines.has(id)){ expandedLines.delete(id); }
+  else { expandedLines = new Set([id]); }
+  render();
+}
+
+function buildLineDetail(id){
+  const item = state.items.find(i=>i.id===id);
+  openTabs[id] = openTabs[id] || (availableCats(item)[0] || 'saleable');
+  const container = document.createElement('div');
+  container.innerHTML = `
+    <div class="tabs" id="tabs-${id}"></div>
+    <div id="catbody-${id}"></div>
+    <div style="margin-top:8px;">
+      <div style="margin-top:8px;"><b class="small">Remarks</b></div>
+      <div id="remarks-${id}"></div>
+    </div>`;
+  renderTabs(id, container);
+  renderCatBody(id, container);
+  renderRemarks(id, container);
+  return container;
+}
+
+function renderTabs(id, root){
+  const item = state.items.find(i=>i.id===id);
+  const cats = availableCats(item);
+  const tabsEl = (root||document).querySelector(`#tabs-${id}`);
+  tabsEl.innerHTML = cats.map(c=>`<div class="tab tab-${c} ${openTabs[id]===c?'active':''}" onclick="switchTab('${id}','${c}')">${CAT_LABEL[c]}</div>`).join('');
+}
+function switchTab(id, cat){
+  openTabs[id]=cat;
+  const detail = document.getElementById('detail-'+id);
+  renderTabs(id, detail);
+  renderCatBody(id, detail);
+}
+
+function renderCatBody(id, root){
+  const cat = openTabs[id];
+  const entries = getCounts(id, cat);
+  const body = (root||document).querySelector(`#catbody-${id}`);
+  body.innerHTML = `
+    <button class="btn btn-primary btn-sm" style="width:100%;margin-top:6px;" onclick="openEntryModal('${id}','${cat}')">+ ADD ENTRY</button>
+    <div class="hist">${entries.map(e=>`<div class="hist-row"><span>#${String(e.seq).padStart(3,'0')} ${e.type.toUpperCase()}</span><span>${e.qty} ${e.type==='case'?'C/s':'P/s'}
+      <a href="#" onclick="event.preventDefault();editEntry('${id}','${cat}',${e.seq})">✎</a>
+      <a href="#" onclick="event.preventDefault();deleteEntry('${id}','${cat}',${e.seq})">🗑</a></span></div>`).join('') || '<span>No entries yet.</span>'}</div>
+  `;
+}
+
+function nextSeq(id, cat){
+  const entries = getCounts(id, cat);
+  return entries.length ? Math.max(...entries.map(e=>e.seq))+1 : 1;
+}
+
+function openEntryModal(id, cat){
+  const item = state.items.find(i=>i.id===id);
+  const book = item.book[cat];
+  const cs = item.caseSize;
+  const sugCase = cs>0 ? Math.floor(book/cs) : 0;
+  const sugPcs = cs>0 ? book%cs : book;
+  const phy = physicalOf(id, cat, cs);
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <b>Add Entry — ${CAT_LABEL[cat]}</b>
+        <div class="small" style="margin-top:6px;">Batch: ${esc(item.batch)} • MFG: ${esc(item.mfg)} • SLED: ${esc(item.sled)} • MRP: ₹${esc(item.mrp)}</div>
+        <div class="suggest" style="margin-top:8px;"><b>BOOK:</b> ${book} Pcs ${cs>0?`→ ${sugCase} C/s + ${sugPcs} P/s (case ${cs})`:''}</div>
+        <div class="suggest"><b>PHYSICAL SO FAR:</b> ${phy.cases} C/s + ${phy.pcs} P/s = ${phy.total} Pcs</div>
+        <div class="suggest"><b>REMAINING:</b> ${(()=>{ const rem=book-phy.total; if(rem>0){ const rc=cs>0?Math.floor(rem/cs):0; const rp=cs>0?rem%cs:rem; return `${rem} Pcs ${cs>0?`→ ${rc} C/s + ${rp} P/s`:''}`; } if(rem===0) return 'Fully matched'; return `${Math.abs(rem)} Pcs excess already counted`; })()}</div>
+        <div class="small" style="margin-top:10px;">Case (C/s)</div>
+        <div class="row" style="align-items:center;">
+          <button class="btn btn-outline btn-sm" onclick="stepQty('entryCase',-1)">−</button>
+          <input type="number" id="entryCase" min="0" step="1" value="0" style="text-align:center;flex:2;">
+          <button class="btn btn-outline btn-sm" onclick="stepQty('entryCase',1)">+</button>
+        </div>
+        <div class="small" style="margin-top:10px;">Pieces (P/s)</div>
+        <div class="row" style="align-items:center;">
+          <button class="btn btn-outline btn-sm" onclick="stepQty('entryPcs',-1)">−</button>
+          <input type="number" id="entryPcs" min="0" step="1" value="0" style="text-align:center;flex:2;">
+          <button class="btn btn-outline btn-sm" onclick="stepQty('entryPcs',1)">+</button>
+        </div>
+        <div class="small" style="margin-top:10px;">Remark ${(cat==='quality'||cat==='block') ? '<span style="color:#dc2626;">(required)</span>' : '(optional)'}</div>
+        <input type="text" id="entryRemark" placeholder="Add a remark...">
+        <div class="row" style="margin-top:12px;">
+          <button class="btn btn-outline" style="flex:1" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-primary" style="flex:1" onclick="saveCombinedEntry('${id}','${cat}')">Save</button>
+        </div>
+      </div>
+    </div>`;
+}
+function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+function stepQty(inputId, delta){
+  const inp = document.getElementById(inputId);
+  let v = Math.trunc(Number(inp.value))||0;
+  v = Math.max(0, v+delta);
+  inp.value = v;
+}
+
+function saveCombinedEntry(id, cat){
+  const caseVal = Math.trunc(Number(document.getElementById('entryCase').value))||0;
+  const pcsVal = Math.trunc(Number(document.getElementById('entryPcs').value))||0;
+  const remarkVal = document.getElementById('entryRemark').value.trim();
+  if((cat==='quality' || cat==='block') && !remarkVal){
+    alert('Remark is mandatory for Quality and Block stock entries.');
+    return;
+  }
+  state.counts[id] = state.counts[id] || {};
+  state.counts[id][cat] = state.counts[id][cat] || [];
+  let added=false;
+  if(caseVal>0){ state.counts[id][cat].push({ seq: nextSeq(id,cat), type:'case', qty:caseVal, ts: Date.now() }); added=true; }
+  if(pcsVal>0){ state.counts[id][cat].push({ seq: nextSeq(id,cat), type:'pcs', qty:pcsVal, ts: Date.now() }); added=true; }
+  if(remarkVal){
+    state.remarks[id] = state.remarks[id] || [];
+    const rseq = state.remarks[id].length ? Math.max(...state.remarks[id].map(r=>r.seq))+1 : 1;
+    state.remarks[id].push({ seq: rseq, text: remarkVal });
+    added=true;
+  }
+  if(added && (state.status[id]||'pending')==='pending') state.status[id]='counted';
+  closeModal();
+  const detail = document.getElementById('detail-'+id);
+  renderCatBody(id, detail);
+  renderRemarks(id, detail);
+  render();
+}
+function openEditSingleModal(id, cat, seq){
+  const e = getCounts(id,cat).find(x=>x.seq===seq);
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <b>Edit ${e.type==='case'?'Case':'Pcs'} Entry — ${CAT_LABEL[cat]}</b>
+        <div class="row" style="margin-top:12px;align-items:center;">
+          <button class="btn btn-outline btn-sm" onclick="stepQty('editQty',-1)">−</button>
+          <input type="number" id="editQty" min="0" step="1" value="${e.qty}" style="text-align:center;flex:2;">
+          <button class="btn btn-outline btn-sm" onclick="stepQty('editQty',1)">+</button>
+        </div>
+        <div class="small" style="text-align:center;margin-top:4px;">${e.type==='case'?'C/s':'P/s'}</div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-outline" style="flex:1" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-primary" style="flex:1" onclick="saveSingleEdit('${id}','${cat}',${seq})">Save</button>
+        </div>
+      </div>
+    </div>`;
+}
+function saveSingleEdit(id, cat, seq){
+  const val = document.getElementById('editQty').value;
+  const qty = Math.trunc(Number(val));
+  if(!Number.isFinite(qty) || qty<0 || val===''){ alert('Enter a valid whole number.'); return; }
+  const e = getCounts(id,cat).find(x=>x.seq===seq);
+  e.qty = qty; e.ts = Date.now();
+  closeModal();
+  renderCatBody(id, document.getElementById('detail-'+id));
+  render();
+}
+function editEntry(id, cat, seq){
+  openEditSingleModal(id, cat, seq);
+}
+function deleteEntry(id, cat, seq){
+  if(!confirm('Delete this entry? Sequence numbers of other entries are preserved.')) return;
+  state.counts[id][cat] = getCounts(id,cat).filter(e=>e.seq!==seq);
+  renderCatBody(id, document.getElementById('detail-'+id));
+  render();
+}
+
+function renderRemarks(id, root){
+  const el = (root||document).querySelector(`#remarks-${id}`);
+  const list = getRemarks(id);
+  el.innerHTML = list.map(r=>`<div class="remark"><span>${esc(r.text)}</span><span>
+    <a href="#" onclick="event.preventDefault();editRemark('${id}',${r.seq})">✎</a>
+    <a href="#" onclick="event.preventDefault();deleteRemark('${id}',${r.seq})">🗑</a></span></div>`).join('') || '<span class="small">No remarks.</span>';
+}
+function addRemark(id){
+  const text = prompt('Remark:');
+  if(text===null || text.trim()==='') return;
+  state.remarks[id] = state.remarks[id] || [];
+  const seq = state.remarks[id].length ? Math.max(...state.remarks[id].map(r=>r.seq))+1 : 1;
+  state.remarks[id].push({seq, text: text.trim()});
+  renderRemarks(id, document.getElementById('detail-'+id));
+  saveState();
+}
+function editRemark(id, seq){
+  const r = state.remarks[id].find(x=>x.seq===seq);
+  const text = prompt('Edit remark:', r.text);
+  if(text===null) return;
+  r.text = text.trim();
+  renderRemarks(id, document.getElementById('detail-'+id));
+  saveState();
+}
+function deleteRemark(id, seq){
+  state.remarks[id] = state.remarks[id].filter(r=>r.seq!==seq);
+  renderRemarks(id, document.getElementById('detail-'+id));
+  saveState();
+}
+
+document.getElementById('searchBox').addEventListener('input', function(e){ state.search = e.target.value; document.getElementById('searchClear').classList.toggle('hidden', !e.target.value); render(); });
+function clearSearch(){
+  const box = document.getElementById('searchBox');
+  box.value=''; state.search='';
+  document.getElementById('searchClear').classList.add('hidden');
+  render();
+}
+document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click', function(){
+  document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));
+  this.classList.add('active'); state.filter = this.dataset.f; render();
+}));
+
+function openInsightModal(){
+  let totalLines=0, counted=0, bookSum=0, phySum=0, shortSum=0, excessSum=0;
+  state.items.forEach(it=>{
+    totalLines++;
+    const t = lineTotals(it);
+    bookSum += t.bookTotal;
+    phySum += t.phyTotal;
+    if(lineStatus(it)==='counted') counted++;
+    if(t.diff<0) shortSum += Math.abs(t.diff);
+    if(t.diff>0) excessSum += t.diff;
+  });
+  const pct = totalLines? Math.round(counted/totalLines*100)+'%' : '0%';
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = `
+    <div class="modal-bg" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <b>📊 Audit Insight</b>
+        <div class="grid4" style="margin-top:12px;">
+          <div class="stat"><b>${totalLines}</b><span>Total Lines</span></div>
+          <div class="stat"><b>${counted}</b><span>Counted</span></div>
+          <div class="stat"><b>${totalLines-counted}</b><span>Pending</span></div>
+          <div class="stat"><b>${pct}</b><span>Completion</span></div>
+          <div class="stat"><b>${bookSum}</b><span>Total Book Stock</span></div>
+          <div class="stat"><b>${phySum}</b><span>Total Physical</span></div>
+          <div class="stat"><b>${shortSum}</b><span>Total Shortage</span></div>
+          <div class="stat"><b>${excessSum}</b><span>Total Excess</span></div>
+        </div>
+        <button class="btn btn-outline" style="width:100%;margin-top:14px;" onclick="downloadBackup()">⬇ Download Backup</button>
+        <button class="btn btn-primary" style="width:100%;margin-top:10px;" onclick="closeModal()">Close</button>
+      </div>
+    </div>`;
+}
+
+function esc(v){ return (v===undefined||v===null)?'':String(v).replace(/</g,'&lt;'); }
+
+function applyTheme(t){
+  if(t==='light') document.documentElement.setAttribute('data-theme','light');
+  else document.documentElement.setAttribute('data-theme','dark');
+}
+function toggleTheme(){
+  const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  const next = cur==='light' ? 'dark' : 'light';
+  applyTheme(next);
+  try{ localStorage.setItem('iap_theme', next); }catch(e){}
+  const btn = document.getElementById('themeToggle');
+  if(btn) btn.textContent = next==='light' ? '🌙' : '☀️';
+}
+(function initTheme(){
+  let saved=null;
+  try{ saved = localStorage.getItem('iap_theme'); }catch(e){}
+  if(saved){ applyTheme(saved); }
+  const btn = document.getElementById('themeToggle');
+  if(btn) btn.textContent = saved==='light' ? '🌙' : '☀️';
+})();
+
+function exportExcel(){
+  const wb = XLSX.utils.book_new();
+  const header = HEADERS.concat(["Phy Case","Phy Pcs","Total Pcs","Short/Excess Count","Remarks"]);
+  const rows = [header];
+  const caseFormulas = {}, pcsFormulas = {};
+  state.items.forEach(it=>{
+    const row = it.raw.slice();
+    let caseEntries = [], pcsEntries = [], totalPcs = 0;
+    CATS.forEach(cat=>{
+      getCounts(it.id,cat).forEach(e=>{ if(e.type==='case') caseEntries.push(e.qty); else pcsEntries.push(e.qty); });
+      totalPcs += physicalOf(it.id, cat, it.caseSize).total;
+    });
+    const diff = totalPcs - it.book.total;
+    const remarksStr = getRemarks(it.id).map(r=>r.text).join(', ');
+    const caseSum = caseEntries.reduce((a,b)=>a+b,0);
+    const pcsSum = pcsEntries.reduce((a,b)=>a+b,0);
+    row.push(caseSum, pcsSum, totalPcs, diff, remarksStr);
+    rows.push(row);
+    const rIdx = rows.length-1;
+    if(caseEntries.length) caseFormulas[rIdx] = caseEntries.join('+');
+    if(pcsEntries.length) pcsFormulas[rIdx] = pcsEntries.join('+');
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const colAB = HEADERS.length, colAC = HEADERS.length+1;
+  Object.keys(caseFormulas).forEach(r=>{
+    const addr = XLSX.utils.encode_cell({r:Number(r), c:colAB});
+    ws[addr] = { t:'n', f: caseFormulas[r], v: rows[Number(r)][colAB] };
+  });
+  Object.keys(pcsFormulas).forEach(r=>{
+    const addr = XLSX.utils.encode_cell({r:Number(r), c:colAC});
+    ws[addr] = { t:'n', f: pcsFormulas[r], v: rows[Number(r)][colAC] };
+  });
+  XLSX.utils.book_append_sheet(wb, ws, "Main Report");
+
+  const catHeader = ["SL No","Material Code","Material Description","SKU","Batch","Case Size","Stock Category","Book Stock","Physical Case Entries","Physical Piece Entries","Total Physical Stock","Excess/Shortage","Remarks"];
+  const catRows = [catHeader];
+  const catCaseF = {}, catPcsF = {};
+  state.items.forEach(it=>{
+    CATS.forEach(cat=>{
+      const entries = getCounts(it.id,cat);
+      const cases = entries.filter(e=>e.type==='case').map(e=>e.qty);
+      const pcs = entries.filter(e=>e.type==='pcs').map(e=>e.qty);
+      const phy = physicalOf(it.id, cat, it.caseSize);
+      const book = it.book[cat];
+      const diff = phy.total-book;
+      const caseSum = cases.reduce((a,b)=>a+b,0);
+      const pcsSum = pcs.reduce((a,b)=>a+b,0);
+      catRows.push([it.raw[0], it.code, it.descRC, it.sku, it.batch, it.caseSize, CAT_LABEL[cat], book, caseSum, pcsSum, phy.total, diff, getRemarks(it.id).map(r=>r.text).join(', ')]);
+      const rIdx = catRows.length-1;
+      if(cases.length) catCaseF[rIdx] = cases.join('+');
+      if(pcs.length) catPcsF[rIdx] = pcs.join('+');
+    });
+  });
+  const ws2 = XLSX.utils.aoa_to_sheet(catRows);
+  Object.keys(catCaseF).forEach(r=>{
+    const addr = XLSX.utils.encode_cell({r:Number(r), c:8});
+    ws2[addr] = { t:'n', f: catCaseF[r], v: catRows[Number(r)][8] };
+  });
+  Object.keys(catPcsF).forEach(r=>{
+    const addr = XLSX.utils.encode_cell({r:Number(r), c:9});
+    ws2[addr] = { t:'n', f: catPcsF[r], v: catRows[Number(r)][9] };
+  });
+  XLSX.utils.book_append_sheet(wb, ws2, "CATEGORY-WISE RECONCILIATION");
+
+  XLSX.writeFile(wb, "Inventory_Audit_Report.xlsx");
+}
+
+function downloadBackup(){
+  const payload = { version: 1, exportedAt: new Date().toISOString(), state };
+  const blob = new Blob([JSON.stringify(payload)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'inventory_audit_backup_'+Date.now()+'.json';
+  a.click();
+}
+
+document.getElementById('restoreInput').addEventListener('change', function(e){
+  const f = e.target.files[0]; if(!f) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    try{
+      const payload = JSON.parse(ev.target.result);
+      if(!payload.state || !Array.isArray(payload.state.items)) throw new Error('Invalid backup file.');
+      if(!confirm('Restore this backup? It will replace the currently loaded data (if any).')) return;
+      state = payload.state;
+      saveState();
+      document.getElementById('screen-start').classList.add('hidden');
+      document.getElementById('screen-preview').classList.add('hidden');
+      document.getElementById('screen-dash').classList.remove('hidden');
+      document.getElementById('footerActions').classList.remove('hidden');
+      render();
+    }catch(err){ alert('Restore failed: '+err.message); }
+  };
+  reader.readAsText(f);
+});
+
+function confirmReset(){
+  if(!confirm("WARNING: You are about to permanently delete the imported inventory, physical counts, remarks and audit progress stored in this application. This action cannot be undone. Please confirm before continuing.")) return;
+  if(!confirm("FINAL CONFIRMATION: This cannot be undone. Tap OK only if you are absolutely sure you want to erase everything.")) return;
+  state = { items: [], counts: {}, remarks: {}, status: {}, filter: "ALL", search: "" };
+  saveState();
+  location.reload();
+}
+
+(function setupBackGuard(){
+  try{
+    history.pushState({iap:true}, '', location.href);
+    window.addEventListener('popstate', function(){
+      const ok = confirm('Exit Inventory Audit Pro? Any saved entries are kept, but this will close the app.');
+      if(ok){
+        window.removeEventListener('popstate', arguments.callee);
+        history.back();
+      } else {
+        history.pushState({iap:true}, '', location.href);
+      }
+    });
+  }catch(e){ console.warn('back guard setup failed', e); }
+})();
+
+// init: resume previous session if present
+(function init(){
+  if(loadState() && state.items && state.items.length>0){
+    document.getElementById('screen-start').classList.add('hidden');
+    document.getElementById('screen-dash').classList.remove('hidden');
+    document.getElementById('footerActions').classList.remove('hidden');
+    render();
+  }
+  if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
+  setupPWA();
+})();
+
+let deferredPrompt = null;
+function setupPWA(){
+  const iconSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512'><rect width='512' height='512' rx='96' fill='%230b2545'/><text x='256' y='330' font-size='190' font-family='Arial, sans-serif' fill='%232dd4bf' text-anchor='middle' font-weight='bold'>IAP</text></svg>";
+  const iconDataUri = 'data:image/svg+xml,' + iconSvg;
+  const manifest = {
+    name: "Inventory Audit Pro",
+    short_name: "AuditPro",
+    start_url: ".",
+    scope: ".",
+    display: "standalone",
+    background_color: "#11151c",
+    theme_color: "#0d9488",
+    icons: [
+      { src: iconDataUri, sizes: "512x512", type: "image/svg+xml", purpose: "any" },
+      { src: iconDataUri, sizes: "512x512", type: "image/svg+xml", purpose: "maskable" }
+    ]
+  };
+  try{
+    const manifestBlob = new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'});
+    const link = document.getElementById('manifestLink');
+    if(link) link.setAttribute('href', URL.createObjectURL(manifestBlob));
+    const iconLink = document.getElementById('appleTouchIcon');
+    if(iconLink) iconLink.setAttribute('href', iconDataUri);
+  }catch(e){ console.warn('manifest setup failed', e); }
+
+  if('serviceWorker' in navigator){
+    const swCode = `
+      const CACHE='iap-cache-v1';
+      self.addEventListener('install', e=>{ self.skipWaiting(); });
+      self.addEventListener('activate', e=>{ self.clients.claim(); });
+      self.addEventListener('fetch', e=>{
+        if(e.request.mode==='navigate'){
+          e.respondWith((async()=>{
+            try{
+              const res = await fetch(e.request);
+              const cache = await caches.open(CACHE);
+              cache.put(e.request, res.clone());
+              return res;
+            }catch(err){
+              const cache = await caches.open(CACHE);
+              const cached = await cache.match(e.request);
+              return cached || new Response('Offline', {status:503});
+            }
+          })());
+        }
+      });
+    `;
+    try{
+      const swBlob = new Blob([swCode], {type:'text/javascript'});
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(err=>console.warn('SW registration failed', err));
+    }catch(e){ console.warn('SW setup failed', e); }
+  }
+
+  window.addEventListener('beforeinstallprompt', (e)=>{
+    e.preventDefault();
+    deferredPrompt = e;
+    const btn = document.getElementById('installBtn');
+    if(btn) btn.classList.remove('hidden');
+  });
+  window.addEventListener('appinstalled', ()=>{
+    const btn = document.getElementById('installBtn');
+    if(btn) btn.classList.add('hidden');
+    deferredPrompt = null;
+  });
+}
+function installApp(){
+  if(!deferredPrompt){ alert('Use your browser menu → "Add to Home screen" / "Install app" to install.'); return; }
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.finally(()=>{
+    deferredPrompt = null;
+    const btn = document.getElementById('installBtn');
+    if(btn) btn.classList.add('hidden');
+  });
+}
+</script>
+</body>
+</html>
